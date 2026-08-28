@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Employee Database Management</title>
+	<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+	<style>
+		@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+		:root { font-family: 'DM Sans', 'Segoe UI', sans-serif; color: #1c2b3a; background: #eef3f5; --ink: #1c2b3a; --muted: #657585; --navy: #12344b; --teal: #087f8c; --line: #d9e3e8; --soft: #f7fafb; --danger: #b43b3b; --page-bg-1: #eef3f5; --page-bg-2: #f8fafb; --page-bg-3: #e9f2f2; --panel-bg: rgba(255, 255, 255, .94); --panel-border: rgba(217, 227, 232, .9); --panel-shadow: rgba(23, 52, 70, .07); --field-bg: white; --field-border: #c7d5dc; --th-bg: #e5f0f1; --row-hover: #f2f8f8; --dialog-bg: white; --dialog-backdrop: #12344b99; --records-even: #f6f9fa; --records-hover: #e8f4f3; --select-hl-bg: #f7fbfb; --select-hl-border: #a9c9ce; --select-hl-hover: #eef8f7; }
+		:root[data-theme="dark"] { color: #e7edf2; background: #0d1a20; --ink: #e7edf2; --muted: #93a7b6; --navy: #0f2331; --teal: #35c9c0; --line: #26404b; --soft: #16262e; --danger: #e2665f; --page-bg-1: #0a1318; --page-bg-2: #0e1a20; --page-bg-3: #0c1a1c; --panel-bg: rgba(20, 33, 40, .92); --panel-border: rgba(41, 65, 77, .9); --panel-shadow: rgba(0, 0, 0, .35); --field-bg: #16262d; --field-border: #2d4753; --th-bg: #17303c; --row-hover: #17282f; --dialog-bg: #16262e; --dialog-backdrop: rgba(0, 0, 0, .7); --records-even: #182a32; --records-hover: #1d323b; --select-hl-bg: #16262d; --select-hl-border: #2d4753; --select-hl-hover: #1b2f37; }
+		* { box-sizing: border-box; }
+		body { margin: 0; min-height: 100vh; color: var(--ink); background: linear-gradient(145deg, var(--page-bg-1) 0%, var(--page-bg-2) 55%, var(--page-bg-3) 100%); transition: background .2s ease, color .2s ease; }
+		header { color: white; padding: 34px clamp(20px, 6vw, 88px) 38px; background: var(--navy); border-bottom: 4px solid #36b5ad; }
+		.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+		.theme-toggle { background: rgba(255, 255, 255, .12); color: white; border: 1px solid rgba(255, 255, 255, .35); border-radius: 20px; padding: 9px 16px; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+		.theme-toggle:hover { background: rgba(255, 255, 255, .22); filter: none; transform: none; }
+		.brand { display: flex; align-items: center; gap: 14px; }
+		.brand-logo { display: block; width: 86px; height: 70px; flex: 0 0 auto; }
+		header h1 { margin: 0 0 5px; font-family: 'Space Grotesk', sans-serif; font-size: clamp(1.6rem, 3vw, 2.35rem); letter-spacing: .01em; }
+		header p { margin: 0; color: #c7dce1; font-size: .96rem; }
+		main { max-width: 1480px; margin: 28px auto; padding: 0 22px; }
+		.panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 10px; padding: 22px; margin-bottom: 20px; box-shadow: 0 8px 26px var(--panel-shadow); transition: background .2s ease, border-color .2s ease; }
+		.toolbar { display: flex; flex-wrap: wrap; gap: 11px; align-items: center; }
+		input, button { font: inherit; }
+		input[type="text"], input[type="number"], input[type="file"], input[type="week"], select { border: 1px solid var(--field-border); border-radius: 6px; padding: 10px 12px; color: var(--ink); background: var(--field-bg); }
+		select { min-height: 42px; cursor: pointer; }
+		input:focus, select:focus { outline: 3px solid #087f8c22; border-color: var(--teal); }
+		#search { flex: 1 1 260px; }
+		button { border: 0; border-radius: 6px; padding: 10px 15px; cursor: pointer; background: var(--teal); color: white; font-weight: 600; transition: transform .15s ease, filter .15s ease; }
+		button.secondary { background: #e6eef1; color: var(--navy); }
+		:root[data-theme="dark"] button.secondary { background: #1c2f38; color: var(--ink); }
+		button.danger { background: var(--danger); }
+		button:hover { filter: brightness(.94); transform: translateY(-1px); }
+		button:disabled { opacity: .6; cursor: default; transform: none; filter: none; }
+		.hint, .report-note { color: var(--muted); font-size: .9rem; margin: 13px 0 0; }
+		.stats { margin: 0 0 12px; color: var(--muted); font-size: .9rem; font-weight: 600; }
+		.table-wrap { overflow: auto; max-height: 62vh; border: 1px solid var(--line); border-radius: 7px; }
+		table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 700px; }
+		th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+		th { position: sticky; top: 0; background: var(--th-bg); color: var(--navy); cursor: pointer; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+		:root[data-theme="dark"] th { color: #dcecf1; }
+		tbody tr:last-child td { border-bottom: 0; }
+		tr:hover td { background: var(--row-hover); }
+		.actions { display: flex; gap: 6px; }
+		.actions button { padding: 6px 10px; font-size: .82rem; }
+		dialog { border: 0; border-radius: 10px; padding: 0; width: min(540px, calc(100% - 30px)); box-shadow: 0 18px 55px #12344b44; background: var(--dialog-bg); color: var(--ink); }
+		dialog::backdrop { background: var(--dialog-backdrop); }
+		form { padding: 26px; }
+		form h2, #summaryView h2 { margin: 0; font-family: 'Space Grotesk', sans-serif; color: var(--navy); }
+		:root[data-theme="dark"] form h2, :root[data-theme="dark"] #summaryView h2, :root[data-theme="dark"] .records-dialog-header h2, :root[data-theme="dark"] .report-card h3 { color: #e7f2f5; }
+		label { display: block; margin: 14px 0 6px; font-weight: 600; color: #405565; }
+		:root[data-theme="dark"] label { color: #b6c7d2; }
+		form input { width: 100%; }
+		.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+		.empty { text-align: center; padding: 40px; color: var(--muted); }
+		.tabs { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+		.tab { border-radius: 6px 6px 0 0; background: transparent; color: var(--muted); }
+		.tab.active { background: var(--navy); color: white; }
+		.report-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; min-width: 0; }
+		.report-card { min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 18px; background: var(--soft); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+		.report-card:hover { border-color: #8bbfc3; box-shadow: 0 9px 20px rgba(18, 52, 75, .1); transform: translateY(-2px); }
+		.report-card h3 { margin: 0 0 14px; font-family: 'Space Grotesk', sans-serif; font-size: 1rem; color: var(--navy); }
+		.metric { font-size: 2.2rem; font-weight: 700; color: var(--teal); }
+		.report-card.metric-clickable { cursor: pointer; }
+		.report-card.metric-clickable:focus-visible { outline: 3px solid #087f8c55; outline-offset: 2px; }
+		.report-card.metric-clickable .metric-label::after { content: ' — click to view records'; opacity: .65; font-size: .82em; }
+		.metric-label { color: var(--muted); font-size: .88rem; }
+		.report-wide { grid-column: span 2; }
+		.chart-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) 42px; align-items: center; gap: 9px; margin: 11px 0; font-size: .9rem; }
+		.chart-row span { min-width: 0; overflow-wrap: anywhere; }
+		.chart-row strong { text-align: right; color: #526574; }
+		:root[data-theme="dark"] .chart-row strong { color: #b7c8d3; }
+		.chart-row { border-radius: 6px; padding: 4px 5px; margin-left: -5px; margin-right: -5px; transition: background-color .15s ease; }
+		.chart-row:hover { background: #e7f2f2; }
+		:root[data-theme="dark"] .chart-row:hover { background: #1a2c34; }
+		.bar-track { height: 12px; background: #e1ebee; border-radius: 6px; overflow: hidden; }
+		:root[data-theme="dark"] .bar-track { background: #22343d; }
+		.bar { height: 100%; min-width: 3px; background: var(--teal); border-radius: 6px; }
+		.chart-row:hover .bar { filter: brightness(.92) saturate(1.15); transform: scaleY(1.25); transform-origin: center; }
+		.report-note { color: var(--muted); margin: 0; font-size: .9rem; }
+		.chart-row { cursor: pointer; }
+		.chart-row:focus-visible { outline: 3px solid #087f8c55; outline-offset: 2px; }
+		.chart-filter-label { margin-top: 18px; }
+		#departmentPositionSelect, #summaryDepartmentPositionSelect { width: 100%; margin-bottom: 12px; background: var(--select-hl-bg); border-color: var(--select-hl-border); font-weight: 600; }
+		#departmentPositionSelect:not(:disabled):hover, #summaryDepartmentPositionSelect:not(:disabled):hover { border-color: var(--teal); background: var(--select-hl-hover); }
+		.report-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+		.report-toolbar label { margin: 0; color: #52647a; font-weight: bold; }
+		.report-toolbar input { border: 1px solid #cbd5e1; border-radius: 7px; padding: 9px; }
+		.report-toolbar button { margin-left: auto; }
+		.sync-note { width: 100%; margin: 0; }
+		.records-dialog-content { width: min(1480px, calc(100vw - 48px)); max-height: min(88vh, 920px); padding: 32px; background: var(--dialog-bg); color: var(--ink); border-top: 5px solid var(--teal); }
+		#recordsDialog { width: min(96vw, 1800px); max-width: none; max-height: 92vh; padding: 0; }
+		.records-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+		.records-dialog-header h2 { margin: 0; font-family: 'Space Grotesk', sans-serif; color: var(--navy); font-size: 1.65rem; }
+		.records-dialog-header .report-note { margin-top: 5px; }
+		#recordsDialog .table-wrap { max-height: 68vh; border-radius: 8px; background: #fbfdfe; }
+		#recordsDialog table { min-width: 1100px; }
+		#recordsDialog th { background: var(--navy); color: white; font-size: .72rem; }
+		#recordsDialog tbody tr:nth-child(even) td { background: var(--records-even); }
+		#recordsDialog tbody tr:hover td { background: var(--records-hover); }
+		@media print { #recordsDialog { display: none !important; } }
+		@media (max-width: 800px) { .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-wide { grid-column: span 2; } }
+		@media (max-width: 520px) { main { padding: 0 12px; } .panel { padding: 15px; } .brand { align-items: center; gap: 9px; } .brand-logo { width: 62px; height: 52px; } .report-grid { grid-template-columns: 1fr; gap: 12px; } .report-wide { grid-column: span 1; } .chart-row { grid-template-columns: minmax(0, 1fr) 38px; gap: 6px 8px; } .chart-row span { grid-column: 1; } .chart-row .bar-track { grid-column: 1; } .chart-row strong { grid-column: 2; grid-row: 1 / span 2; } .report-toolbar button { margin-left: 0; } #recordsDialog { width: calc(100vw - 12px); } .records-dialog-content { width: 100%; max-height: 90vh; padding: 20px; } .records-dialog-header { align-items: stretch; flex-direction: column; gap: 12px; } .records-dialog-header h2 { font-size: 1.3rem; } .records-dialog-header button { align-self: flex-start; } #recordsDialog .table-wrap { max-height: 70vh; } }
+		@media (prefers-reduced-motion: reduce) { .report-card, .chart-row, .bar, button { transition: none; } .report-card:hover { transform: none; } }
+		#summaryView .report-toolbar { margin-bottom: 10px; }
+		#summaryView .report-grid { gap: 10px; }
+		#summaryView .report-card { padding: 12px 14px; }
+		#summaryView .report-card h3 { margin: 0 0 6px; font-size: .88rem; }
+		#summaryView .metric { font-size: 1.55rem; }
+		#summaryView .metric-label { font-size: .76rem; }
+		#summaryView .chart-row { margin: 3px 0; gap: 6px; font-size: .8rem; }
+		#summaryView .bar-track { height: 9px; }
+		#summaryView .chart-filter-label { margin-top: 10px; margin-bottom: 4px; font-size: .78rem; }
+		#summaryView #summaryDepartmentPositionSelect { margin-bottom: 6px; padding: 6px 9px; font-size: .85rem; }
+		#summaryView .report-note { margin-top: 6px; font-size: .8rem; }
+		@media print {
+			*, *::before, *::after { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+			body { background: white; color: #1c2b3a; }
+			header, .tabs, .data-view, #summaryView, .report-toolbar label, #reportWeek, #reportDepartment, #reportPosition, #printReport, .chart-filter-label, #departmentPositionSelect, #summaryDepartmentPositionSelect { display: none !important; }
+			main { max-width: none; margin: 0; padding: 0; }
+			#reportView { display: block !important; padding: 0; margin: 0; box-shadow: none; }
+			#reportView::before { content: '1Life Active Employees Weekly Report'; display: block; margin-bottom: 18px; font-size: 1.5rem; font-weight: bold; color: #173b67; }
+			.report-card { break-inside: avoid; background: #f7fafb !important; border-color: #b8cbd1 !important; }
+			.report-card h3 { color: #12344b !important; }
+			.metric { color: #087f8c !important; }
+			.metric-label, .report-note { color: #526574 !important; }
+			.bar-track { background: #d5e4e7 !important; }
+			.bar { opacity: 1 !important; }
+		}
+	</style>
+</head>
+<body>
+	<header>
+		<div class="header-inner">
+			<div class="brand">
+				<svg class="brand-logo" viewBox="0 0 240 190" role="img" aria-label="1Life logo">
+					<defs><linearGradient id="logoGradient" x1="0" x2="1"><stop offset="0" stop-color="#27b9a4"/><stop offset="1" stop-color="#32a7df"/></linearGradient></defs>
+					<path d="M74 18v112h112M74 18h39v75h73M186 93v37" fill="none" stroke="url(#logoGradient)" stroke-width="16" stroke-linecap="square"/>
+					<circle cx="74" cy="18" r="18" fill="none" stroke="#27b9a4" stroke-width="13"/><circle cx="186" cy="130" r="15" fill="none" stroke="#32a7df" stroke-width="13"/>
+					<text x="35" y="178" fill="url(#logoGradient)" font-family="Arial, sans-serif" font-size="58" font-weight="700">1Life</text>
+				</svg>
+				<div>
+					<h1>1Life Manpower Report</h1>
+					<p>Sync, search, and review employee information.</p>
+				</div>
+			</div>
+			<button type="button" id="themeToggle" class="theme-toggle" aria-label="Toggle dark mode">🌙 Dark mode</button>
+		</div>
+	</header>
+	<main>
+		<nav class="tabs" aria-label="Database views">
+			<button class="tab active" data-tab="dataView">Employee data</button>
+			<button class="tab" data-tab="reportView">Reports</button>
+			<button class="tab" data-tab="summaryView">Summary</button>
+		</nav>
+		<section class="panel data-view">
+			<div class="toolbar">
+				<button id="loadSheet" class="secondary">🔄 Load from Google Sheet</button>
+				<button id="autoRefreshToggle" class="secondary">▶️ Start auto-refresh</button>
+				<button id="clear" class="secondary">Clear data</button>
+				<p id="syncNote" class="hint sync-note"></p>
+			</div>
+			<p class="hint">Data loads directly from the connected Google Sheet. Click "Load from Google Sheet" or turn on auto-refresh to keep it in sync.</p>
+		</section>
+		<section class="panel data-view">
+			<div class="toolbar">
+				<input id="search" type="text" placeholder="Search all employee fields...">
+				<span id="stats" class="stats"></span>
+			</div>
+			<div class="table-wrap">
+				<table><thead id="head"></thead><tbody id="body"></tbody></table>
+			</div>
+		</section>
+		<section id="reportView" class="panel" hidden>
+			<div class="report-toolbar">
+				<label for="reportWeek">Report week</label>
+				<input id="reportWeek" type="week">
+				<button id="printReport">Print report</button>
+			</div>
+			<div class="report-grid">
+				<div class="report-card metric-clickable" data-metric="activity" role="button" tabindex="0" aria-label="View records for weekly activity"><h3>Weekly activity</h3><div id="reportActivity" class="metric">0</div><div class="metric-label">employee events in selected week</div></div>
+				<div class="report-card metric-clickable" data-metric="hires" role="button" tabindex="0" aria-label="View records for new hires"><h3>New hires</h3><div id="reportHires" class="metric">0</div><div class="metric-label">hiring dates in selected week</div></div>
+				<div class="report-card metric-clickable" data-metric="evaluations" role="button" tabindex="0" aria-label="View records for evaluations"><h3>Evaluations</h3><div id="reportEvaluations" class="metric">0</div><div class="metric-label">1st and 2nd evaluations due</div></div>
+				<div class="report-card metric-clickable" data-metric="regularizations" role="button" tabindex="0" aria-label="View records for regularizations"><h3>Regularizations</h3><div id="reportRegularizations" class="metric">0</div><div class="metric-label">regularization dates in selected week</div></div>
+				<div class="report-card report-wide"><h3>Weekly hires by department</h3><div id="departmentChart"></div><label class="chart-filter-label" for="departmentPositionSelect">Job positions in selected department</label><select id="departmentPositionSelect"><option value="">Select a department above</option></select><div id="departmentPositionChart"></div></div>
+				<div class="report-card"><h3>Weekly hires by status</h3><div id="statusChart"></div></div>
+				<div class="report-card"><h3>Weekly hires by gender</h3><div id="genderChart"></div></div>
+				<div class="report-card report-wide"><h3>Activity by day</h3><div id="dayChart"></div></div>
+				<div class="report-card"><h3>Event mix</h3><div id="eventChart"></div></div>
+				<div class="report-card report-wide"><h3>Hiring trend</h3><div id="trendChart"></div></div>
+			</div>
+		</section>
+		<section id="summaryView" class="panel" hidden>
+			<div class="report-toolbar">
+				<div><h2>All records summary</h2><p class="report-note">Summary of every employee currently loaded.</p></div>
+			</div>
+			<div class="report-grid">
+				<div class="report-card metric-clickable" data-metric="summaryTotal" role="button" tabindex="0" aria-label="View all records"><h3>Total records</h3><div id="summaryTotal" class="metric">0</div><div class="metric-label">all loaded employee records</div></div>
+				<div class="report-card metric-clickable" data-metric="summaryComplete" role="button" tabindex="0" aria-label="View complete records"><h3>Complete records</h3><div id="summaryComplete" class="metric">0</div><div class="metric-label">records with every field filled</div></div>
+				<div class="report-card metric-clickable" data-metric="summaryFields" role="button" tabindex="0" aria-label="View tracked fields"><h3>Fields tracked</h3><div id="summaryFields" class="metric">0</div><div class="metric-label">columns in the current dataset</div></div>
+				<div class="report-card report-wide"><h3>All records by department</h3><div id="summaryDepartmentChart"></div><label class="chart-filter-label" for="summaryDepartmentPositionSelect">Job positions in selected department</label><select id="summaryDepartmentPositionSelect"><option value="">Select a department above</option></select><div id="summaryPositionChart"></div></div>
+				<div class="report-card"><h3>All records by status</h3><div id="summaryStatusChart"></div></div>
+				<div class="report-card"><h3>All records by gender</h3><div id="summaryGenderChart"></div></div>
+			</div>
+		</section>
+	</main>
+	<dialog id="editor"><form id="form"><h2 id="formTitle">Edit employee</h2><div id="fields"></div><div class="form-actions"><button type="button" class="secondary" id="cancel">Cancel</button><button>Save employee</button></div></form></dialog>
+	<dialog id="recordsDialog"><div class="records-dialog-content"><div class="records-dialog-header"><div><h2 id="recordsTitle">Matching records</h2><p id="recordsCount" class="report-note"></p></div><button type="button" class="secondary" id="closeRecords">Close</button></div><div class="table-wrap"><table><thead id="recordsHead"></thead><tbody id="recordsBody"></tbody></table></div></div></dialog>
+	<script>
+		const $ = id => document.getElementById(id);
+
+		// ---- Google Sheets connection ----
+		// Built from the "Publish to web" link, forced to CSV output.
+		const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSP9dPfmKttbJT7-z_VgF1nj4776yCGGRaIG852fwGNQsNBTv5Dat01GFf9XwNFEGPqsdRIp5XGNZBx/pub?gid=1432253198&single=true&output=csv';
+
+		const applyTheme = theme => { document.documentElement.setAttribute('data-theme', theme); $('themeToggle').textContent = theme === 'dark' ? '☀️ Light mode' : '🌙 Dark mode'; $('themeToggle').setAttribute('aria-pressed', theme === 'dark'); try { localStorage.setItem('employeeDbTheme', theme); } catch (error) {} };
+		const storedTheme = (() => { try { return localStorage.getItem('employeeDbTheme'); } catch (error) { return null; } })();
+		const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+		applyTheme(storedTheme === 'dark' || storedTheme === 'light' ? storedTheme : (prefersDark ? 'dark' : 'light'));
+		$('themeToggle').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+		const defaultColumns = ['STATUS','NEW EMP','FULL NAME (Surname, First, Middle)','NEW DESIGNATION/POSITION','NEW DIVISION/DEPARTMENT','BIRTHDAY','CONTACT NO.','EMAIL ADDRESS','HIRING DATE','YEAR HIRED','GENDER','EMPLOYMENT STATUS','COMPLETE ADDRESS','TIN NO.','PHILHEALTH NO.','SSS NO.','PAG-IBIG NO.','OVERALL MONTHLY','DATE OF 1ST EVAL','DATE OF 2ND EVAL','DATE OF REGULARIZATION']; let rows = [], columns = [], editing = -1, sort = { key: '', dir: 1 };
+		const cellKey = value => value instanceof Date ? (Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString()) : String(value ?? '').trim();
+		const dedupeRows = sourceRows => { const seen = new Set(); return sourceRows.filter(row => { const key = JSON.stringify(columns.map(column => cellKey(row[column]))); if (seen.has(key)) return false; seen.add(key); return true; }); };
+		const hasData = row => columns.some(column => String(row[column] ?? '').trim() !== '');
+		const draw = () => { rows = dedupeRows(rows); const query = $('search').value.toLowerCase(); let view = rows.map((r, i) => ({ r, i })).filter(x => Object.values(x.r).join(' ').toLowerCase().includes(query));
+			if (sort.key) {
+				if (isDateField(sort.key)) {
+					// Sort by the actual parsed date, not the raw text — otherwise a
+					// column like "16/10/2022" sorts alphabetically (wrong order),
+					// not chronologically.
+					view.sort((a, b) => {
+						const dateA = dateValue(a.r[sort.key]), dateB = dateValue(b.r[sort.key]);
+						if (!dateA && !dateB) return 0;
+						if (!dateA) return 1; // rows with no valid date always sort last
+						if (!dateB) return -1;
+						return (dateA - dateB) * sort.dir;
+					});
+				} else {
+					view.sort((a, b) => String(a.r[sort.key] ?? '').localeCompare(String(b.r[sort.key] ?? ''), undefined, { numeric: true }) * sort.dir);
+				}
+			}
+			$('stats').textContent = `${view.length} of ${rows.length} employee${rows.length === 1 ? '' : 's'}`;
+			$('head').innerHTML = columns.length ? `<tr>${columns.map(c => `<th data-key="${esc(c)}">${esc(c)} ${sort.key === c ? (sort.dir > 0 ? '▲' : '▼') : ''}</th>`).join('')}<th>Actions</th></tr>` : '';
+			$('body').innerHTML = view.length ? view.map(x => `<tr>${columns.map(c => `<td>${esc(formatCell(x.r[c], c))}</td>`).join('')}<td class="actions"><button data-edit="${x.i}">Edit</button><button class="danger" data-delete="${x.i}">Delete</button></td></tr>`).join('') : `<tr><td class="empty" colspan="${columns.length + 1}">${rows.length ? 'No matching employees.' : 'Click "Load from Google Sheet" to begin.'}</td></tr>`;
+			updateReports();
+			updateDepartmentPositionView();
+			updateSummary();
+		};
+		const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+			'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+		}[character]));
+		const formatCell = (value, column) => {
+			// For any recognized date column, always render as YYYY-MM-DD — using the
+			// same dateValue() parser that reports/summary rely on, so the table,
+			// the edit form, and the analytics all agree on the same calendar day.
+			// Every date in this app is anchored to UTC midnight (see dateValue), so
+			// it must be read back with the UTC getters too — reading with the local
+			// getters here would re-introduce a timezone-dependent day shift for any
+			// viewer whose browser timezone sits behind UTC.
+			if (column && isDateField(column)) {
+				const parsed = dateValue(value);
+				if (parsed) {
+					const y = parsed.getUTCFullYear(), m = parsed.getUTCMonth() + 1, d = parsed.getUTCDate();
+					return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+				}
+			}
+			if (value instanceof Date && !Number.isNaN(value.getTime())) {
+				const y = value.getUTCFullYear(), m = value.getUTCMonth() + 1, d = value.getUTCDate();
+				return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+			}
+			const text = String(value ?? '');
+			return text
+				.replace(/(\d{4}-\d{2}-\d{2})[T ].*$/, '$1')
+				.replace(/(\d{1,2}\/\d{1,2}\/\d{2,4})\s+\d{1,2}:\d{2}(:\d{2})?.*$/, '$1');
+		};
+		const normalizeHeader = value => String(value ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+		const fieldName = (row, terms) => {
+			for (const term of terms) {
+				const normalizedTerm = normalizeHeader(term);
+				const key = Object.keys(row).find(name => normalizeHeader(name).includes(normalizedTerm));
+				if (key) return key;
+			}
+			return '';
+		};
+		const fieldValue = (row, terms) => {
+			const key = fieldName(row, terms);
+			return key ? String(row[key] ?? '').trim() : '';
+		};
+		const isDateField = name => /birthday|hiring date|date of 1st eval|date of 2nd eval|date of regularization/i.test(name);
+		const isDepartmentField = name => /new division|department|division/i.test(name);
+		const isPositionField = name => /new designation|designation|position|job title|job/i.test(name);
+		const isGenderField = name => /gender|sex/i.test(name);
+		const uniqueValues = values => [...new Set(values.map(value => String(value ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+		const departmentOptions = () => uniqueValues(rows.map(row => fieldValue(row, ['new division', 'department', 'division'])));
+		const positionOptions = department => department ? uniqueValues(rows.filter(row => fieldValue(row, ['new division', 'department', 'division']) === department).map(row => fieldValue(row, ['new designation/position', 'designation', 'position', 'job title', 'job']))) : [];
+		const genderOptions = () => uniqueValues(['Male', 'Female', ...rows.map(row => fieldValue(row, ['gender', 'sex']))]);
+		const createFieldControl = (name, value = '', context = {}) => {
+			const isPosition = isPositionField(name);
+			const options = isDepartmentField(name) ? departmentOptions() : isPosition ? positionOptions(context.department || '') : isGenderField(name) ? genderOptions() : [];
+			const control = (options.length || isPosition) ? document.createElement('select') : document.createElement('input');
+			control.name = name;
+			control.required = true;
+			if (control.tagName === 'SELECT') {
+				const placeholder = isPosition ? (options.length ? 'Select an option' : (context.department ? 'No known positions for this department' : 'Select a department first')) : 'Select an option';
+				control.append(new Option(placeholder, ''));
+				options.forEach(option => control.append(new Option(option, option)));
+				control.value = options.includes(value) ? value : '';
+				if (isPosition) control.disabled = !options.length;
+			} else {
+				control.type = isDateField(name) ? 'date' : 'text';
+				control.value = value;
+			}
+			return control;
+		};
+		const refreshPositionOptions = () => {
+			const positionLabel = [...$('fields').children].find(label => isPositionField(label.dataset.field));
+			if (!positionLabel) return;
+			const positionControl = positionLabel.querySelector('input, select');
+			const departmentLabel = [...$('fields').children].find(label => isDepartmentField(label.dataset.field));
+			const department = departmentLabel?.querySelector('input, select')?.value || '';
+			const currentValue = positionControl.value;
+			const replacement = createFieldControl(positionLabel.dataset.field, currentValue, { department });
+			positionLabel.replaceChild(replacement, positionControl);
+		};
+		const isoWeekValue = date => {
+			const day = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+			day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7));
+			const yearStart = new Date(Date.UTC(day.getUTCFullYear(), 0, 1));
+			const week = Math.ceil((((day - yearStart) / 86400000) + 1) / 7);
+			return `${day.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
+		};
+		const weekRange = value => {
+			const match = /^(\d{4})-W(\d{2})$/.exec(value);
+			if (!match) return null;
+			const jan4 = new Date(Date.UTC(Number(match[1]), 0, 4));
+			const monday = new Date(jan4);
+			monday.setUTCDate(jan4.getUTCDate() - (jan4.getUTCDay() || 7) + 1 + (Number(match[2]) - 1) * 7);
+			const nextMonday = new Date(monday);
+			nextMonday.setUTCDate(monday.getUTCDate() + 7);
+			return { start: monday, end: nextMonday };
+		};
+		// Robustly parse a date coming from a CSV cell. Google's published CSV sends
+		// dates as plain text (no real date type), and JS's built-in Date parser
+		// mishandles ambiguous or non-US formats (e.g. "27/08/2026" for 27 Aug 2026
+		// can come out Invalid or with day/month swapped). We handle the common
+		// spreadsheet formats explicitly instead of trusting `new Date(string)` alone.
+		const parseDateString = value => {
+			const text = String(value ?? '').trim();
+			if (!text) return null;
+			// ISO: 2026-08-27 (optionally with a time suffix)
+			let match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+			if (match) return new Date(Date.UTC(+match[1], +match[2] - 1, +match[3]));
+			// Slash/dash numeric: could be D/M/Y or M/D/Y depending on sheet locale.
+			// This sheet's convention is day-first (D/M/Y), confirmed by unambiguous
+			// entries like 16/10/2022 and 29/11/2023 (no 16th or 29th month exists) —
+			// so when both numbers are ≤12 and genuinely ambiguous, default to D/M/Y
+			// rather than M/D/Y.
+			match = /^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/.exec(text);
+			if (match) {
+				let [, first, second, year] = match.map(Number);
+				if (year < 100) year += year < 50 ? 2000 : 1900;
+				let day, month;
+				if (first > 12) { day = first; month = second; }       // only valid as D/M/Y
+				else if (second > 12) { day = second; month = first; } // only valid as M/D/Y
+				else { day = first; month = second; }                  // ambiguous — default to D/M/Y
+				const date = new Date(Date.UTC(year, month - 1, day));
+				return Number.isNaN(date.getTime()) ? null : date;
+			}
+			// Fall back to the native parser for things like "Aug 27, 2026"
+			const parsed = new Date(text);
+			return Number.isNaN(parsed.getTime()) ? null : parsed;
+		};
+		const dateValue = value => {
+			if (value instanceof Date) {
+				if (Number.isNaN(value.getTime())) return null;
+				// Re-anchor to UTC midnight using the calendar day as read locally.
+				// Whatever created this Date (the sheet library, a prior timezone
+				// conversion, etc.) may have attached a time-of-day that shifts the
+				// calendar date when read back in a different timezone — this strips
+				// that out so the date can never drift by a day.
+				return new Date(Date.UTC(value.getFullYear(), value.getMonth(), value.getDate()));
+			}
+			if (typeof value === 'number') return new Date(Date.UTC(1899, 11, 30) + value * 86400000);
+			return parseDateString(value);
+		};
+		// Anchored to UTC midnight "today" so it matches how every other date in
+		// this app is compared — used to drop evaluation dates that have already
+		// passed from the Evaluations count/records.
+		const isTodayOrFuture = date => {
+			if (!date) return false;
+			const now = new Date();
+			const todayStart = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+			return date >= todayStart;
+		};
+		const isUpcomingEval = (row, terms) => {
+			const date = dateValue(fieldValue(row, terms));
+			return isTodayOrFuture(date);
+		};
+		// An employee whose Employment Status already reads "Regular" has already
+		// gone through regularization — they shouldn't count toward (or show up
+		// in) the Regularizations metric anymore, even if a date is on file.
+		const isAlreadyRegular = row => fieldValue(row, ['employment status', 'status']).toLowerCase() === 'regular';
+		const rowDateInRange = (row, terms, range) => {
+			const key = fieldName(row, terms);
+			if (!key) return null;
+			const date = dateValue(row[key]);
+			return date && date >= range.start && date < range.end ? date : null;
+		};
+		const chart = (target, values, color, sortByValue = true) => {
+			const entries = Object.entries(values);
+			if (sortByValue) entries.sort((a, b) => b[1] - a[1]);
+			if (!entries.length || !entries.some(entry => entry[1])) {
+				$(target).innerHTML = '<p class="report-note">No data available.</p>';
+				return;
+			}
+			const max = Math.max(...entries.map(entry => entry[1]));
+			$(target).innerHTML = entries.map(([label, count]) => `
+				<div class="chart-row" data-chart="${target}" data-label="${esc(label)}" role="button" tabindex="0" aria-label="View records for ${esc(label)}">
+					<span>${esc(label)}</span>
+					<div class="bar-track"><div class="bar" style="width:${count / max * 100}%;background:${color}"></div></div>
+					<strong>${count}</strong>
+				</div>`).join('');
+		};
+		const updateDepartmentPositionView = () => { const select = $('departmentPositionSelect'); const departments = [...document.querySelectorAll('#departmentChart .chart-row')].map(row => row.dataset.label); const current = select.value; select.replaceChildren(new Option(departments.length ? 'Select a department above' : 'No departments available', '')); select.disabled = !departments.length; if (!departments.length) { $('departmentPositionChart').innerHTML = '<p class="report-note">No departments available for this week.</p>'; return; } const selectedDepartment = departments.includes(current) ? current : ''; departments.forEach(department => select.append(new Option(department, department))); select.value = selectedDepartment; if (!selectedDepartment) { $('departmentPositionChart').innerHTML = '<p class="report-note">Select a department to view its job positions.</p>'; return; } const range = weekRange($('reportWeek').value) || weekRange(isoWeekValue(new Date())); const positions = {}; rows.forEach(row => { const department = fieldValue(row, ['new division', 'department', 'division']); const hired = rowDateInRange(row, ['hiring date', 'hire date'], range); if (hired && department === selectedDepartment) { const position = fieldValue(row, ['new designation/position', 'designation', 'position', 'job title', 'job']) || 'Unassigned'; positions[position] = (positions[position] || 0) + 1; } }); chart('departmentPositionChart', positions, '#4f7cac'); };
+		const updateSummaryPositionView = () => { const select = $('summaryDepartmentPositionSelect'); const departments = [...document.querySelectorAll('#summaryDepartmentChart .chart-row')].map(row => row.dataset.label); const current = select.value; select.replaceChildren(new Option(departments.length ? 'Select a department above' : 'No departments available', '')); select.disabled = !departments.length; if (!departments.length) { $('summaryPositionChart').innerHTML = '<p class="report-note">No departments available.</p>'; return; } const selectedDepartment = departments.includes(current) ? current : ''; departments.forEach(department => select.append(new Option(department, department))); select.value = selectedDepartment; if (!selectedDepartment) { $('summaryPositionChart').innerHTML = '<p class="report-note">Select a department to view its job positions.</p>'; return; } const positions = {}; rows.filter(hasData).forEach(row => { const department = fieldValue(row, ['new division', 'department', 'division']) || 'Unassigned'; if (department === selectedDepartment) { const position = fieldValue(row, ['new designation/position', 'designation', 'position', 'job title', 'job']) || 'Unassigned'; positions[position] = (positions[position] || 0) + 1; } }); chart('summaryPositionChart', positions, '#4f7cac'); };
+			const recordsForChart = (target, label) => {
+				if (target === 'summaryPositionChart') { const department = $('summaryDepartmentPositionSelect').value; const terms = ['new designation/position', 'designation', 'position', 'job title', 'job']; return rows.filter(hasData).filter(row => (fieldValue(row, ['new division', 'department', 'division']) || 'Unassigned') === department && (fieldValue(row, terms) || 'Unassigned') === label); }
+				if (target.startsWith('summary')) {
+					const terms = target.includes('Department') ? ['new division', 'department', 'division'] : target.includes('Position') ? ['new designation/position', 'designation', 'position', 'job title', 'job'] : target.includes('Status') ? ['employment status', 'status'] : ['gender', 'sex'];
+					return rows.filter(hasData).filter(row => (fieldValue(row, terms) || (terms[0].includes('department') ? 'Unassigned' : 'Unspecified')) === label);
+				}
+				const range = weekRange($('reportWeek').value) || weekRange(isoWeekValue(new Date()));
+				if (target === 'trendChart') { const trendRange = weekRange(label); return trendRange ? rows.filter(row => rowDateInRange(row, ['hiring date', 'hire date'], trendRange)) : []; }
+				if (target === 'departmentPositionChart') { const department = $('departmentPositionSelect').value; const terms = ['new designation/position', 'designation', 'position', 'job title', 'job']; return rows.filter(row => rowDateInRange(row, ['hiring date', 'hire date'], range) && fieldValue(row, ['new division', 'department', 'division']) === department && (fieldValue(row, terms) || 'Unassigned') === label); }
+				// Everything below is scoped by Hiring Date only, matching updateReports():
+				// an employee only counts toward the selected week if THEY were hired
+				// that week — 1st/2nd Eval and Regularization are checked for presence,
+				// never used to pull in a row from a different week.
+				const hiredThisWeek = row => rowDateInRange(row, ['hiring date', 'hire date'], range);
+				if (target === 'eventChart') {
+					if (label === 'Hires') return rows.filter(hiredThisWeek);
+					if (label === 'Evaluations') return rows.filter(row => hiredThisWeek(row) && (isUpcomingEval(row, ['date of 1st eval', '1st eval']) || isUpcomingEval(row, ['date of 2nd eval', '2nd eval'])));
+					if (label === 'Regularizations') return rows.filter(row => hiredThisWeek(row) && fieldValue(row, ['date of regularization', 'regularization']) && !isAlreadyRegular(row));
+					return [];
+				}
+				if (target === 'dayChart') { return rows.filter(row => { const date = hiredThisWeek(row); return date && date.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' }) === label; }); }
+				const terms = target === 'departmentChart' ? ['new division', 'department', 'division'] : target === 'statusChart' ? ['employment status', 'status'] : ['gender', 'sex'];
+				return rows.filter(row => hiredThisWeek(row) && (fieldValue(row, terms) || (target === 'departmentChart' ? 'Unassigned' : 'Unspecified')) === label);
+			};
+			const openRecordsDialog = (title, matches) => {
+				const seen = new Set();
+				const deduped = matches.filter(row => { const key = JSON.stringify(columns.map(column => cellKey(row[column]))); if (seen.has(key)) return false; seen.add(key); return true; });
+				$('recordsTitle').textContent = title;
+				$('recordsCount').textContent = `${deduped.length} matching record${deduped.length === 1 ? '' : 's'}`;
+				$('recordsHead').innerHTML = `<tr>${columns.map(column => `<th>${esc(column)}</th>`).join('')}</tr>`;
+				$('recordsBody').innerHTML = deduped.length ? deduped.map(row => `<tr>${columns.map(column => `<td>${esc(formatCell(row[column], column))}</td>`).join('')}</tr>`).join('') : `<tr><td class="empty" colspan="${columns.length || 1}">No matching records.</td></tr>`;
+				$('recordsDialog').showModal();
+			};
+			const showRecords = (target, label) => openRecordsDialog(label, recordsForChart(target, label));
+			// Lets the four report metric cards and the two summary metric cards be
+			// clicked to see exactly which employees make up that number — using the
+			// same Hiring-Date-only, upcoming-eval-only, not-already-regular rules
+			// the numbers themselves are computed with.
+			const showMetricRecords = key => {
+				const range = weekRange($('reportWeek').value) || weekRange(isoWeekValue(new Date()));
+				const hiredThisWeek = row => rowDateInRange(row, ['hiring date', 'hire date'], range);
+				if (key === 'activity') { openRecordsDialog('Weekly activity', rows.filter(hiredThisWeek)); return; }
+				if (key === 'hires') { openRecordsDialog('New hires', rows.filter(hiredThisWeek)); return; }
+				if (key === 'evaluations') { openRecordsDialog('Evaluations', rows.filter(row => hiredThisWeek(row) && (isUpcomingEval(row, ['date of 1st eval', '1st eval']) || isUpcomingEval(row, ['date of 2nd eval', '2nd eval'])))); return; }
+				if (key === 'regularizations') { openRecordsDialog('Regularizations', rows.filter(row => hiredThisWeek(row) && fieldValue(row, ['date of regularization', 'regularization']) && !isAlreadyRegular(row))); return; }
+				if (key === 'summaryTotal') { openRecordsDialog('All records', rows.filter(hasData)); return; }
+				if (key === 'summaryComplete') { openRecordsDialog('Complete records', rows.filter(hasData).filter(row => columns.length && columns.every(column => String(row[column] ?? '').trim() !== ''))); return; }
+				if (key === 'summaryFields') {
+					// Not a set of employee rows — this metric is a column count, so
+					// show the tracked field names themselves instead of records.
+					$('recordsTitle').textContent = 'Fields tracked';
+					$('recordsCount').textContent = `${columns.length} field${columns.length === 1 ? '' : 's'}`;
+					$('recordsHead').innerHTML = '<tr><th>Field</th></tr>';
+					$('recordsBody').innerHTML = columns.length ? columns.map(column => `<tr><td>${esc(column)}</td></tr>`).join('') : '<tr><td class="empty" colspan="1">No fields loaded.</td></tr>';
+					$('recordsDialog').showModal();
+					return;
+				}
+			};
+		const countValues = (terms, fallback, source = rows) => source.reduce((counts, row) => { const value = fieldValue(row, terms) || fallback; counts[value] = (counts[value] || 0) + 1; return counts; }, {});
+		const updateSummary = () => {
+			const summaryRows = rows.filter(hasData);
+			const departments = countValues(['new division', 'department', 'division'], 'Unassigned', summaryRows);
+			const statuses = countValues(['employment status', 'status'], 'Unspecified', summaryRows);
+			const genders = countValues(['gender', 'sex'], 'Unspecified', summaryRows);
+			const complete = summaryRows.filter(row => columns.length && columns.every(column => String(row[column] ?? '').trim() !== '')).length;
+			$('summaryTotal').textContent = summaryRows.length;
+			$('summaryComplete').textContent = complete;
+			$('summaryFields').textContent = columns.length;
+			chart('summaryDepartmentChart', departments, '#1769aa');
+			chart('summaryStatusChart', statuses, '#2e8b57');
+			chart('summaryGenderChart', genders, '#d17b00');
+			updateSummaryPositionView();
+		};
+		const updateReports = () => {
+			const range = weekRange($('reportWeek').value) || weekRange(isoWeekValue(new Date()));
+			const departments = {}, statuses = {}, genders = {};
+			const days = { Monday: 0, Tuesday: 0, Wednesday: 0, Thursday: 0, Friday: 0, Saturday: 0, Sunday: 0 };
+			const events = { Hires: 0, Evaluations: 0, Regularizations: 0 };
+			let hires = 0, evaluations = 0, regularizations = 0;
+			// Everything in this weekly report is scoped by Hiring Date alone — an
+			// employee counts toward the selected week only if THEY were hired that
+			// week. 1st/2nd Eval and Regularization dates are no longer used to pull
+			// in rows from other weeks; they're only checked for presence (filled in
+			// or not) among that week's hires.
+			rows.forEach(row => {
+				const hiredDate = rowDateInRange(row, ['hiring date', 'hire date'], range);
+				if (!hiredDate) return;
+				hires++;
+				days[hiredDate.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })]++;
+				const department = fieldValue(row, ['new division', 'department', 'division']) || 'Unassigned';
+				const status = fieldValue(row, ['employment status', 'status']) || 'Unspecified';
+				const gender = fieldValue(row, ['gender', 'sex']) || 'Unspecified';
+				departments[department] = (departments[department] || 0) + 1;
+				statuses[status] = (statuses[status] || 0) + 1;
+				genders[gender] = (genders[gender] || 0) + 1;
+				// Evaluations only count if their date hasn't passed yet — a 1st/2nd
+				// Eval date already in the past is no longer "due" so it's excluded.
+				if (isUpcomingEval(row, ['date of 1st eval', '1st eval'])) evaluations++;
+				if (isUpcomingEval(row, ['date of 2nd eval', '2nd eval'])) evaluations++;
+				if (fieldValue(row, ['date of regularization', 'regularization']) && !isAlreadyRegular(row)) regularizations++;
+			});
+			events.Hires = hires; events.Evaluations = evaluations; events.Regularizations = regularizations;
+			$('reportActivity').textContent = hires;
+			$('reportHires').textContent = hires;
+			$('reportEvaluations').textContent = evaluations;
+			$('reportRegularizations').textContent = regularizations;
+			chart('departmentChart', departments, '#1769aa');
+			chart('statusChart', statuses, '#2e8b57');
+			chart('genderChart', genders, '#d17b00');
+			chart('dayChart', days, '#7b61a8', false);
+			chart('eventChart', events, '#c75c2c');
+			const trend = {};
+			const trendRange = new Date(range.start);
+			trendRange.setUTCDate(trendRange.getUTCDate() - 49);
+			for (let week = 0; week < 8; week++) {
+				const weekStart = new Date(trendRange);
+				weekStart.setUTCDate(trendRange.getUTCDate() + week * 7);
+				const weekEnd = new Date(weekStart);
+				weekEnd.setUTCDate(weekStart.getUTCDate() + 7);
+				const label = isoWeekValue(weekStart);
+				trend[label] = rows.filter(row => rowDateInRange(row, ['hiring date', 'hire date'], { start: weekStart, end: weekEnd })).length;
+			}
+			chart('trendChart', trend, '#1769aa', false);
+		};
+		const cleanColumns = headers => { const used = new Set(); return headers.map((header, index) => { const base = String(header ?? '').trim() || `Column ${index + 1}`; let name = base, suffix = 2; while (used.has(name)) name = `${base} (${suffix++})`; used.add(name); return name; }); };
+		const matchHeaderColumns = headerRow => { const claimed = new Set(); const cells = headerRow.map((header, index) => ({ header, index, standard: null })); const isOldEmpId = header => /^old\s+emp\s*#?$/i.test(String(header ?? '').trim()); cells.forEach(cell => { if (String(cell.header ?? '').trim() === '' || isOldEmpId(cell.header)) return; const match = defaultColumns.find(column => !claimed.has(column) && normalizeHeader(column) === normalizeHeader(cell.header)); if (match) { cell.standard = match; claimed.add(match); } }); cells.forEach(cell => { if (cell.standard || String(cell.header ?? '').trim() === '' || isOldEmpId(cell.header)) return; const normalizedHeader = normalizeHeader(cell.header); const candidates = defaultColumns.filter(column => !claimed.has(column) && (normalizedHeader.includes(normalizeHeader(column)) || normalizeHeader(column).includes(normalizedHeader))); if (candidates.length === 1) { cell.standard = candidates[0]; claimed.add(candidates[0]); } }); return cells.filter(cell => cell.standard); };
+		// Shared by both the file-picker import and the Google Sheet import below —
+		// `matrix` is a header-row + data-rows array, whichever source it came from.
+		const rowsFromMatrix = matrix => {
+			if (!matrix.length) return { columns: [], rows: [] };
+			const headerCells = matchHeaderColumns(matrix[0]);
+			const importedColumns = cleanColumns(headerCells.map(item => item.standard));
+			const seen = new Set();
+			const importedRows = matrix.slice(1).filter(row => row.some(value => String(value).trim() !== '')).map(row => Object.fromEntries(importedColumns.map((column, index) => [column, row[headerCells[index].index] ?? '']))).filter(row => { const key = JSON.stringify(importedColumns.map(column => cellKey(row[column]))); if (seen.has(key)) return false; seen.add(key); return true; });
+			return { columns: importedColumns, rows: importedRows };
+		};
+		const readCSVText = text => { const book = XLSX.read(text, { type: 'string', cellDates: true }); const sheet = book.Sheets[book.SheetNames[0]]; return rowsFromMatrix(XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' })); };
+		$('reportWeek').value = isoWeekValue(new Date()); $('reportWeek').onchange = draw;
+		$('printReport').onclick = () => window.print();
+		const openChartRecord = event => {
+			const metricEl = event.target.closest('[data-metric]');
+			if (metricEl) { showMetricRecords(metricEl.dataset.metric); return; }
+			const row = event.target.closest('.chart-row'); if (!row) return; if (row.closest('#departmentChart')) { $('departmentPositionSelect').value = row.dataset.label; updateDepartmentPositionView(); return; } if (row.closest('#summaryDepartmentChart')) { $('summaryDepartmentPositionSelect').value = row.dataset.label; updateSummaryPositionView(); return; } showRecords(row.dataset.chart, row.dataset.label);
+		};
+		$('reportView').onclick = openChartRecord; $('summaryView').onclick = openChartRecord;
+		document.addEventListener('keydown', event => {
+			if (event.key !== 'Enter' && event.key !== ' ') return;
+			if (event.target.dataset.metric) { event.preventDefault(); showMetricRecords(event.target.dataset.metric); return; }
+			if (!event.target.classList.contains('chart-row')) return;
+			event.preventDefault();
+			if (event.target.closest('#departmentChart')) { $('departmentPositionSelect').value = event.target.dataset.label; updateDepartmentPositionView(); return; }
+			if (event.target.closest('#summaryDepartmentChart')) { $('summaryDepartmentPositionSelect').value = event.target.dataset.label; updateSummaryPositionView(); return; }
+			showRecords(event.target.dataset.chart, event.target.dataset.label);
+		});
+		$('closeRecords').onclick = () => $('recordsDialog').close();
+
+		// ---- Load from Google Sheet, with optional auto-refresh polling ----
+		const AUTO_REFRESH_MS = 60000; // how often to poll while auto-refresh is on
+		let autoRefreshTimer = null;
+
+		const loadFromSheet = async ({ silent = false } = {}) => {
+			const button = $('loadSheet');
+			const originalLabel = button.textContent;
+			if (!silent) { button.disabled = true; button.textContent = 'Loading…'; }
+			try {
+				// A cache-busting query param is appended because fetch's `cache: 'no-store'`
+				// only controls the browser's own cache — it can't stop Google's servers
+				// from serving a cached copy of the published CSV. A unique param each
+				// request makes Google treat it as a new URL, bypassing that cache.
+				const response = await fetch(`${GOOGLE_SHEET_CSV_URL}&_=${Date.now()}`, { cache: 'no-store' });
+				if (!response.ok) throw new Error(`Sheet request failed (HTTP ${response.status})`);
+				const text = await response.text();
+				const parsed = readCSVText(text);
+				if (!parsed.columns.length) throw new Error('No matching columns found in the sheet. Check the header row.');
+				columns = parsed.columns;
+				rows = parsed.rows;
+				sort = { key: '', dir: 1 };
+				const timeLabel = new Date().toLocaleTimeString();
+				$('syncNote').textContent = autoRefreshTimer
+					? `Loaded ${rows.length} row${rows.length === 1 ? '' : 's'} from Google Sheet at ${timeLabel}. Auto-refreshing every ${AUTO_REFRESH_MS / 1000}s.`
+					: `Loaded ${rows.length} row${rows.length === 1 ? '' : 's'} from Google Sheet at ${timeLabel}.`;
+				draw();
+				return true;
+			} catch (error) {
+				if (silent) {
+					// Don't interrupt with an alert on background polls — just surface it quietly
+					// and keep whatever data is already on screen.
+					$('syncNote').textContent = `Auto-refresh failed at ${new Date().toLocaleTimeString()}: ${error.message}`;
+				} else {
+					alert(`Could not load the Google Sheet: ${error.message}`);
+				}
+				return false;
+			} finally {
+				if (!silent) { button.disabled = false; button.textContent = originalLabel; }
+			}
+		};
+
+		$('loadSheet').onclick = () => loadFromSheet();
+
+		$('autoRefreshToggle').onclick = () => {
+			const toggle = $('autoRefreshToggle');
+			if (autoRefreshTimer) {
+				clearInterval(autoRefreshTimer);
+				autoRefreshTimer = null;
+				toggle.textContent = '▶️ Start auto-refresh';
+				$('syncNote').textContent = 'Auto-refresh stopped.';
+				return;
+			}
+			toggle.textContent = '⏸️ Stop auto-refresh';
+			autoRefreshTimer = setInterval(() => loadFromSheet({ silent: true }), AUTO_REFRESH_MS);
+			loadFromSheet(); // refresh immediately when turning it on, not just after the first interval
+		};
+
+		// Stop polling if the page is closed/navigated away, so we don't leak timers.
+		window.addEventListener('beforeunload', () => { if (autoRefreshTimer) clearInterval(autoRefreshTimer); });
+
+		$('search').oninput = draw; $('head').onclick = e => { const th = e.target.closest('th'); if (!th) return; sort.dir = sort.key === th.dataset.key ? -sort.dir : 1; sort.key = th.dataset.key; draw(); };
+		$('body').onclick = e => { const edit = e.target.dataset.edit, del = e.target.dataset.delete; if (edit !== undefined) openForm(+edit); if (del !== undefined && confirm('Delete this employee?')) { rows.splice(+del, 1); draw(); } };
+		document.querySelector('.tabs').onclick = e => { const tab = e.target.closest('[data-tab]'); if (!tab) return; document.querySelectorAll('[data-tab]').forEach(button => button.classList.toggle('active', button === tab)); document.querySelectorAll('.data-view, #reportView, #summaryView').forEach(view => { view.hidden = view.id !== tab.dataset.tab && !(tab.dataset.tab === 'dataView' && view.classList.contains('data-view')); }); };
+		$('departmentPositionSelect').onchange = updateDepartmentPositionView;
+		$('summaryDepartmentPositionSelect').onchange = updateSummaryPositionView;
+		const orderFieldsForForm = cols => { const departmentIndex = cols.findIndex(isDepartmentField); const positionIndex = cols.findIndex(isPositionField); if (departmentIndex === -1 || positionIndex === -1 || departmentIndex < positionIndex) return cols; const reordered = cols.filter((_, i) => i !== departmentIndex); const newPositionIndex = reordered.findIndex(isPositionField); reordered.splice(newPositionIndex, 0, cols[departmentIndex]); return reordered; };
+		function openForm(index) { editing = index; const cols = columns.length ? columns : defaultColumns; columns = cols; const formCols = orderFieldsForForm(cols); const departmentColumn = cols.find(isDepartmentField); const initialDepartment = !departmentColumn ? '' : formatCell(rows[index]?.[departmentColumn], departmentColumn); const fields = $('fields'); fields.replaceChildren(...formCols.map(c => { const label = document.createElement('label'); label.dataset.field = c; label.textContent = c; const initialValue = formatCell(rows[index]?.[c], c); const context = isPositionField(c) ? { department: initialDepartment } : {}; label.append(createFieldControl(c, initialValue, context)); return label; })); const departmentLabel = [...fields.children].find(label => isDepartmentField(label.dataset.field)); departmentLabel?.querySelector('input, select')?.addEventListener('change', refreshPositionOptions); $('editor').showModal(); }
+		$('cancel').onclick = () => $('editor').close();
+		$('form').onsubmit = e => {
+			e.preventDefault();
+			const item = Object.fromEntries(new FormData(e.target));
+			if (rows[editing]) rows[editing] = item;
+			$('editor').close();
+			draw();
+		};
+		$('clear').onclick = () => { if (rows.length && confirm('Clear all employee data?')) { rows = []; columns = []; $('syncNote').textContent = ''; draw(); } }; draw();
+	</script>
+</body>
+</html>
